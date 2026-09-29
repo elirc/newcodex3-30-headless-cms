@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EntryStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  spaces       SpaceMember[]
+  createdAt    DateTime      @default(now())
+}
+
+model Space {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  members      SpaceMember[]
+  contentTypes ContentType[]
+  entries      Entry[]
+  apiKeys      ApiKey[]
+  webhooks     WebhookEndpoint[]
+  createdAt    DateTime      @default(now())
+}
+
+model SpaceMember {
+  id      String @id @default(cuid())
+  spaceId String
+  space   Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role    String @default("editor")
+
+  @@unique([spaceId, userId])
+}
+
+model ContentType {
+  id        String  @id @default(cuid())
+  spaceId   String
+  space     Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  apiId     String
+  name      String
+  schema    Json
+  entries   Entry[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([spaceId, apiId])
+}
+
+model Entry {
+  id             String      @id @default(cuid())
+  spaceId        String
+  space          Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  contentTypeId  String
+  contentType    ContentType @relation(fields: [contentTypeId], references: [id])
+  slug           String
+  status         EntryStatus @default(DRAFT)
+  data           Json
+  version        Int         @default(1)
+  publishedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([spaceId, contentTypeId, slug])
+  @@index([spaceId, status])
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  name      String
+  prefix    String   @unique
+  keyHash   String   @unique
+  scopes    String[] @default(["content:read"])
+  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+}
+
+model WebhookEndpoint {
+  id        String   @id @default(cuid())
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  url       String
+  secret    String
+  events    String[] @default(["entry.published"])
+  active    Boolean  @default(true)
+  deliveries WebhookDelivery[]
+}
+
+model WebhookDelivery {
+  id          String                @id @default(cuid())
+  endpointId  String
+  endpoint    WebhookEndpoint       @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event       String
+  payload     Json
+  status      WebhookDeliveryStatus @default(PENDING)
+  attempts    Int                   @default(0)
+  nextAttemptAt DateTime            @default(now())
+  lastError   String?
+  createdAt   DateTime              @default(now())
+
+  @@index([status, nextAttemptAt])
+}

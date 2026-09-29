@@ -1,0 +1,63 @@
+body {
+  margin: 0;
+  background: #f5f7f8;
+  color: #1d252d;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.cms-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+aside {
+  background: #ffffff;
+  border-right: 1px solid #dbe2e8;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px;
+}
+
+.workspace {
+  padding: 28px;
+}
+
+header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+article,
+pre {
+  background: #ffffff;
+  border: 1px solid #dbe2e8;
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+pre {
+  margin-top: 18px;
+  overflow: auto;
+}
+
+button {
+  border: 1px solid #aeb8c2;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.active {
+  background: #e8eef4;
+}
